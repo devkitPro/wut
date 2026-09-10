@@ -30,8 +30,11 @@ enum AX_DEVICE_MODE
 
 enum AX_DEVICE_TYPE
 {
+   //! TV
    AX_DEVICE_TYPE_TV         = 0,
+   //! Wii U Gamepad
    AX_DEVICE_TYPE_DRC        = 1,
+   //! Wii Remote
    AX_DEVICE_TYPE_CONTROLLER = 2,
 };
 

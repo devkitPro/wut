@@ -21,23 +21,27 @@ typedef struct AXTransitionAudioBufferDevice AXTransitionAudioBufferDevice;
 
 typedef void (*AXFrameCallback)(void);
 
-//! A value from enum AX_INIT_RENDERER.
-typedef uint32_t AXInitRenderer;
-
-//! A value from enum AX_INIT_PIPELINE.
-typedef uint32_t AXInitPipeline;
-
-enum AX_INIT_RENDERER
+//! Renderer sample rate
+typedef enum AX_INIT_RENDERER
 {
    AX_INIT_RENDERER_32KHZ = 0,
    AX_INIT_RENDERER_48KHZ = 1,
-};
+} AX_INIT_RENDERER;
+WUT_CHECK_SIZE(AX_INIT_RENDERER, 4);
 
-enum AX_INIT_PIPELINE
+typedef enum AX_INIT_PIPELINE
 {
    AX_INIT_PIPELINE_SINGLE     = 0,
    AX_INIT_PIPELINE_FOUR_STAGE = 1,
-};
+} AX_INIT_PIPELINE;
+WUT_CHECK_SIZE(AX_INIT_PIPELINE, 4);
+
+//! Time to generate an audio frame
+typedef enum AX_INIT_FRAME_LENGTH
+{
+   AX_INIT_FRAME_LENGTH_3MS = 0
+} AX_INIT_FRAME_LENGTH;
+WUT_CHECK_SIZE(AX_INIT_FRAME_LENGTH, 4);
 
 struct AXProfile
 {
@@ -46,11 +50,12 @@ struct AXProfile
 
 struct AXInitParams
 {
-   AXInitRenderer renderer;
-   WUT_UNKNOWN_BYTES(4);
-   AXInitPipeline pipeline;
+   AX_INIT_RENDERER renderer;
+   AX_INIT_FRAME_LENGTH frameLength;
+   AX_INIT_PIPELINE pipeline;
 };
 WUT_CHECK_OFFSET(AXInitParams, 0x00, renderer);
+WUT_CHECK_OFFSET(AXInitParams, 0x04, frameLength);
 WUT_CHECK_OFFSET(AXInitParams, 0x08, pipeline);
 WUT_CHECK_SIZE(AXInitParams, 0x0C);
 
@@ -87,14 +92,30 @@ WUT_CHECK_OFFSET(AXTransitionAudioBuffer, 0x34, drc.enabled);
 WUT_CHECK_SIZE(AXTransitionAudioBuffer, 0x38);
 
 void
-AXInit();
+AXInit()
+   WUT_DEPRECATED("AXInit is deprecated, use AXInitWithParams");
 
+/**
+ * Release AX library resources
+ * Must be called from the same core that AXInit or AXInitWithParams was called
+ * \sa AXInitWithParams
+ * \sa AXInit
+ */
 void
 AXQuit();
 
-void
-AXInitWithParams(AXInitParams *params);
 
+/**
+ * Initialize AX library
+ * \param params initialization parameters
+ */
+void
+AXInitWithParams(const AXInitParams *params);
+
+/**
+ * Get whether AX has been initialized
+ * \return
+ */
 BOOL
 AXIsInit();
 
@@ -109,18 +130,53 @@ AXGetSwapProfile(AXProfile *profile,
 AXResult
 AXSetDefaultMixerSelect(uint32_t unk0);
 
+/**
+ * Register a function to be called every AX frame.
+ * Up to 64 may be set.
+ * \param callback pointer to function to be called every frame
+ * \return 0 - success
+ * \return -14 - lock could not be acquired
+ * \return -15 - too many callbacks registered
+ * \return -17 - callback is NULL
+ */
 AXResult
 AXRegisterAppFrameCallback(AXFrameCallback callback);
 
+/**
+ * Deregister a previously registered app frame callback.
+ * \param callback pointer to function to be called every frame
+ * \return 0 - success
+ * \return -14 - lock could not be acquired
+ * \return -16 - callback is not registered
+ * \return -17 - callback is NULL
+ */
 AXResult
 AXDeregisterAppFrameCallback(AXFrameCallback callback);
 
+/**
+ * Register a function to be called every AX frame.
+ * Only 1 may be set.
+ * \param callback pointer to function to be called every frame
+ * \return previously set callback
+ */
 AXFrameCallback
 AXRegisterFrameCallback(AXFrameCallback callback);
 
+/**
+ * Number of samples rendered per 3ms frame
+ * \return renderer sample rate
+ * \sa AXGetInputSamplesPerSec
+ * \sa AXInitWithParams
+ */
 uint32_t
 AXGetInputSamplesPerFrame();
 
+/**
+ * Get the renderer's sample rate, as set via \link AXInitWithParams \endlink
+ * \return renderer sample rate
+ * \sa AXInitWithParams
+ * \sa AXGetInputSamplesPerFrame
+ */
 uint32_t
 AXGetInputSamplesPerSec();
 
