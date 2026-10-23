@@ -26,6 +26,10 @@ extern "C" {
 
 #define GX2_COMMAND_BUFFER_SIZE      (0x400000)
 
+#define GX2_DISPATCH_PARAMS_ALIGNMENT   (0x100)
+#define GX2_EXPORT_BUFFER_ALIGNMENT     (0x100)
+#define GX2_MAX_COMPUTE_WORK_GROUP_SIZE (64)
+
 typedef enum GX2AAMode
 {
    GX2_AA_MODE1X = 0,
