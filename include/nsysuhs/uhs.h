@@ -170,7 +170,7 @@ WUT_CHECK_SIZE(UhsIsocPacket, 0x0C);
 struct WUT_PACKED UhsIsocTransfer
 {
    uint32_t num_packets; /* 1 to UHS_MAX_ISOC_PACKETS */
-   void *buffer;
+   void *buffer; /* should be aligned to 0x1000, see UhsSubmitIsocRequest */
    uint32_t buffer_size;
    UhsIsocPacket packets[UHS_MAX_ISOC_PACKETS];
 };
@@ -423,9 +423,15 @@ UhsSubmitInterruptRequestAsync(UhsHandle *handle,
  * Once the request was sent to IOSU transfer->packets is overwritten with the
  * results, even if it failed.
  *
- * WARNING: After using isochronous requests with a high speed device the HOME
- * button stopped working until the console was reset, and some of the received
- * data was missing from the buffer. The cause is unknown. */
+ * WARNING: Only tested with a high speed device sending 8 packets per frame:
+ * - Align transfer->buffer to 0x1000. In all 5 test runs with a buffer which was
+ *   not, the console froze when the HOME button was pressed later, even though
+ *   all requests had completed and the client was closed. It did not happen in
+ *   the 3 runs with only aligned buffers (up to 500 requests).
+ * - About one packet per frame, usually the last one, is reported as received
+ *   although its data was never written to the buffer, aligned or not.
+ * The cause of both is unknown. usb_mic.rpl seems to be made for devices with
+ * one packet per frame, which is untested. */
 UHSStatus
 UhsSubmitIsocRequest(UhsHandle *handle,
                      uint32_t if_handle,
