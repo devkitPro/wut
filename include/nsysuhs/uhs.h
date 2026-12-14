@@ -13,6 +13,8 @@ typedef struct UhsInterfaceProfile UhsInterfaceProfile;
 typedef struct UhsEndpointDescriptor UhsEndpointDescriptor;
 typedef struct UhsHandle UhsHandle;
 typedef struct UhsConfig UhsConfig;
+typedef struct UhsIsocPacket UhsIsocPacket;
+typedef struct UhsIsocTransfer UhsIsocTransfer;
 
 /* Determines which interface parameters to check */
 #define MATCH_ANY          0x000
@@ -30,6 +32,8 @@ typedef enum UHSStatus
    UHS_STATUS_OK                   = 0,
    UHS_STATUS_HANDLE_INVALID_ARGS  = 0xffdefffd,
    UHS_STATUS_HANDLE_INVALID_STATE = 0xffdefffc,
+   /* No free IPC buffer left in UhsConfig::buffer */
+   UHS_STATUS_NO_IPC_BUFFER        = 0xffdefffb,
 } UHSStatus;
 
 typedef enum UHSHandleState
@@ -42,12 +46,15 @@ typedef enum UHSHandleState
    UHS_HANDLE_STATE_ERROR   = 0x05,
 } UHSHandleState;
 
+/* Minimum size of UhsConfig::buffer. It is split into 0x454 byte
+ * blocks and every pending async request uses one, so a larger buffer provides
+ * more of them. IOSU might have its own limit on pending requests. */
 #define UHS_CONFIG_BUFFER_SIZE 0x137f
 
 struct WUT_PACKED UhsConfig
 {
    uint32_t controller_num;
-   /* buffer aligned by 0x40 with a size of UHS_CONFIG_BUFFER_SIZE */
+   /* buffer aligned by 0x40 with a size of at least UHS_CONFIG_BUFFER_SIZE */
    void *buffer;
    uint32_t buffer_size;
 };
@@ -60,22 +67,25 @@ struct WUT_PACKED UhsHandle
 {
    UHSHandleState state;
    void *ipc_buffer;
-   WUT_UNKNOWN_BYTES(4); /* always 0xFFFFFFFF after init */
+   uint32_t event_id; /* id of the last received event, 0xFFFFFFFF after init */
    uint32_t handle;
    UhsConfig *config;
-   WUT_UNKNOWN_BYTES(4);
+   uint32_t event_response; /* sent to IOSU when waiting for the next event */
 };
 WUT_CHECK_OFFSET(UhsHandle, 0x00, state);
 WUT_CHECK_OFFSET(UhsHandle, 0x04, ipc_buffer);
+WUT_CHECK_OFFSET(UhsHandle, 0x08, event_id);
 WUT_CHECK_OFFSET(UhsHandle, 0x0C, handle);
 WUT_CHECK_OFFSET(UhsHandle, 0x10, config);
+WUT_CHECK_OFFSET(UhsHandle, 0x14, event_response);
 WUT_CHECK_SIZE(UhsHandle, 0x18);
 
 /* Endpoint transfer directions */
 #define ENDPOINT_TRANSFER_OUT 1
 #define ENDPOINT_TRANSFER_IN  2
 
-/* Special timeout values */
+/* Timeouts are in microseconds. Requests which time out return 0xffdeffc5.
+ * Special timeout values: */
 #define TIMEOUT_NONE          -1
 
 /* Interface filter */
@@ -84,7 +94,7 @@ struct WUT_PACKED UhsInterfaceFilter
    uint16_t match_params; /* Bitmask of above flags */
    uint16_t vid;          /* Vendor ID */
    uint16_t pid;          /* Product ID */
-   WUT_UNKNOWN_BYTES(4);
+   WUT_UNKNOWN_BYTES(4);  /* Possibly a bcdDevice range (low, high) */
    uint8_t dev_class;    /* Device class */
    uint8_t dev_subclass; /* Device subclass */
    uint8_t dev_protocol; /* Device protocol */
@@ -142,6 +152,34 @@ WUT_CHECK_OFFSET(UhsInterfaceProfile, 0x4c, in_endpoints);
 WUT_CHECK_OFFSET(UhsInterfaceProfile, 0xdc, out_endpoints);
 WUT_CHECK_SIZE(UhsInterfaceProfile, 0x16C);
 
+#define UHS_MAX_ISOC_PACKETS 32
+
+struct WUT_PACKED UhsIsocPacket
+{
+   uint32_t length;        /* Requested length */
+   int32_t status;         /* Result: 0 or a negative error code. actual_length is
+                            * also valid for 0xffdeffe1 */
+   uint32_t actual_length; /* Result: number of transferred bytes */
+};
+WUT_CHECK_OFFSET(UhsIsocPacket, 0x00, length);
+WUT_CHECK_OFFSET(UhsIsocPacket, 0x04, status);
+WUT_CHECK_OFFSET(UhsIsocPacket, 0x08, actual_length);
+WUT_CHECK_SIZE(UhsIsocPacket, 0x0C);
+
+/* Isochronous transfer */
+struct WUT_PACKED UhsIsocTransfer
+{
+   uint32_t num_packets; /* 1 to UHS_MAX_ISOC_PACKETS */
+   void *buffer;
+   uint32_t buffer_size;
+   UhsIsocPacket packets[UHS_MAX_ISOC_PACKETS];
+};
+WUT_CHECK_OFFSET(UhsIsocTransfer, 0x00, num_packets);
+WUT_CHECK_OFFSET(UhsIsocTransfer, 0x04, buffer);
+WUT_CHECK_OFFSET(UhsIsocTransfer, 0x08, buffer_size);
+WUT_CHECK_OFFSET(UhsIsocTransfer, 0x0C, packets);
+WUT_CHECK_SIZE(UhsIsocTransfer, 0x18C);
+
 typedef enum UHSAdminDevType
 {
    UHS_ADMIN_DEV_RESET   = 0x01,
@@ -180,6 +218,9 @@ UHSStatus
 UhsClassDrvUnReg(UhsHandle *handle,
                  uint32_t drv_handle);
 
+/* Get the configuration descriptor including all interfaces and endpoints.
+ * IOSU converts wTotalLength and wMaxPacketSize to big-endian, class-specific
+ * descriptors are left in little-endian. */
 UHSStatus
 UhsGetFullConfigDescriptor(UhsHandle *handle,
                            uint32_t if_handle,
@@ -202,9 +243,14 @@ UhsQueryInterfaces(UhsHandle *handle,
                    int32_t max_profiles);
 
 
-typedef void (*UhsAcquireInterfaceCallback)(void *context, int32_t arg1, int32_t arg2);
+/* event is 4 when the device was unplugged, 1 and 2 also exist but their meaning
+ * is unknown */
+typedef void (*UhsAcquireInterfaceCallback)(void *context, int32_t if_handle, int32_t event);
 
-/* Acquire a USB device interface for use */
+/* Acquire a USB device interface for use.
+ * The callback is not called when the acquire completes, but for later events
+ * like unplugging the device. This requires a class driver registered with
+ * UhsClassDrvReg on the same handle, as that starts the event handling. */
 UHSStatus
 UhsAcquireInterface(UhsHandle *handle,
                     uint32_t if_handle,
@@ -216,6 +262,34 @@ UHSStatus
 UhsReleaseInterface(UhsHandle *handle,
                     uint32_t if_handle,
                     bool no_reacquire);
+
+/* Select an alternate setting of an interface */
+UHSStatus
+UhsSetInterface(UhsHandle *handle,
+                uint32_t if_handle,
+                uint8_t alternate_setting);
+
+/* Get the profile of an interface, which must have been acquired */
+UHSStatus
+UhsGetInterface(UhsHandle *handle,
+                uint32_t if_handle,
+                UhsInterfaceProfile *profile);
+
+/* Get the profile of an alternate setting of an interface, which must have been
+ * acquired */
+UHSStatus
+UhsGetAlternateInterface(UhsHandle *handle,
+                         uint32_t if_handle,
+                         uint8_t alternate_setting,
+                         UhsInterfaceProfile *profile);
+
+/* Get the current USB frame number, which increases every millisecond and wraps
+ * around to 0 after 511.
+ * The interface must have been acquired. */
+UHSStatus
+UhsGetCurrentFrame(UhsHandle *handle,
+                   uint32_t if_handle,
+                   uint32_t *frame);
 
 /* Administer a USB device */
 UHSStatus
@@ -231,6 +305,17 @@ UhsAdministerEndpoint(UhsHandle *handle,
                       uint32_t endpointMask,
                       uint32_t max_pending_requests,
                       uint32_t max_request_size);
+
+/* Same as UhsAdministerEndpoint, which passes 0 for opt.
+ * The meaning of opt is unknown. */
+UHSStatus
+UhsAdministerEndpointOpt(UhsHandle *handle,
+                         uint32_t if_handle,
+                         UHSAdminEpType type,
+                         uint32_t endpointMask,
+                         uint32_t max_pending_requests,
+                         uint32_t max_request_size,
+                         uint32_t opt);
 
 UHSStatus
 UhsClearEndpointHalt(UhsHandle *handle,
@@ -250,6 +335,43 @@ UhsSubmitControlRequest(UhsHandle *handle,
                         uint16_t wLength,
                         int32_t timeout);
 
+/* result is the number of transferred bytes or a negative error code,
+ * bytes is the same but 0 on error */
+typedef void (*UhsControlRequestCallback)(void *context,
+                                          int32_t result,
+                                          uint32_t if_handle,
+                                          uint8_t bRequest,
+                                          uint8_t bmRequestType,
+                                          uint16_t wValue,
+                                          uint16_t wIndex,
+                                          void *buffer,
+                                          int32_t bytes);
+
+/* Submit a control request to endpoint 0 without waiting for it.
+ * callback must not be NULL. */
+UHSStatus
+UhsSubmitControlRequestAsync(UhsHandle *handle,
+                             uint32_t if_handle,
+                             void *buffer,
+                             uint8_t bRequest,
+                             uint8_t bmRequestType,
+                             uint16_t wValue,
+                             uint16_t wIndex,
+                             uint16_t wLength,
+                             void *context,
+                             UhsControlRequestCallback callback);
+
+/* Used for bulk and interrupt requests.
+ * result is the number of transferred bytes or a negative error code,
+ * bytes is the same but 0 on error */
+typedef void (*UhsRequestCallback)(void *context,
+                                   int32_t result,
+                                   uint32_t if_handle,
+                                   int32_t endpoint,
+                                   int32_t direction,
+                                   void *buffer,
+                                   int32_t bytes);
+
 /* Submit a bulk request to an endpoint */
 UHSStatus
 UhsSubmitBulkRequest(UhsHandle *handle,
@@ -260,6 +382,18 @@ UhsSubmitBulkRequest(UhsHandle *handle,
                      int32_t length,
                      int32_t timeout);
 
+/* Submit a bulk request to an endpoint without waiting for it.
+ * callback must not be NULL. */
+UHSStatus
+UhsSubmitBulkRequestAsync(UhsHandle *handle,
+                          uint32_t if_handle,
+                          uint8_t endpoint,
+                          int32_t direction,
+                          void *buffer,
+                          int32_t length,
+                          void *context,
+                          UhsRequestCallback callback);
+
 /* Submit an interrupt request to an endpoint */
 UHSStatus
 UhsSubmitInterruptRequest(UhsHandle *handle,
@@ -269,6 +403,63 @@ UhsSubmitInterruptRequest(UhsHandle *handle,
                           void *buffer,
                           int32_t length,
                           int32_t timeout);
+
+/* Submit an interrupt request to an endpoint without waiting for it.
+ * callback must not be NULL. */
+UHSStatus
+UhsSubmitInterruptRequestAsync(UhsHandle *handle,
+                               uint32_t if_handle,
+                               uint8_t endpoint,
+                               int32_t direction,
+                               void *buffer,
+                               int32_t length,
+                               void *context,
+                               UhsRequestCallback callback);
+
+/* Submit an isochronous request to an endpoint.
+ * start_frame is the USB frame number of the first packet, usb_mic.rpl starts 8
+ * frames after UhsGetCurrentFrame. It does not have to be wrapped at 512.
+ * The meaning of unk is unknown, usb_mic.rpl always passes 0.
+ * Once the request was sent to IOSU transfer->packets is overwritten with the
+ * results, even if it failed.
+ *
+ * WARNING: After using isochronous requests with a high speed device the HOME
+ * button stopped working until the console was reset, and some of the received
+ * data was missing from the buffer. The cause is unknown. */
+UHSStatus
+UhsSubmitIsocRequest(UhsHandle *handle,
+                     uint32_t if_handle,
+                     uint8_t endpoint,
+                     int32_t direction,
+                     uint32_t start_frame,
+                     uint32_t unk,
+                     UhsIsocTransfer *transfer,
+                     int32_t timeout);
+
+/* packets contains the results and is only valid during the callback */
+typedef void (*UhsIsocRequestCallback)(void *context,
+                                       int32_t result,
+                                       uint32_t if_handle,
+                                       int32_t endpoint,
+                                       int32_t direction,
+                                       void *buffer,
+                                       uint32_t num_packets,
+                                       UhsIsocPacket *packets);
+
+/* Submit an isochronous request to an endpoint without waiting for it.
+ * See UhsSubmitIsocRequest for a warning, start_frame and unk. transfer is not
+ * updated, the results are only passed to the callback. callback must not be
+ * NULL. */
+UHSStatus
+UhsSubmitIsocRequestAsync(UhsHandle *handle,
+                          uint32_t if_handle,
+                          uint8_t endpoint,
+                          int32_t direction,
+                          uint32_t start_frame,
+                          uint32_t unk,
+                          UhsIsocTransfer *transfer,
+                          void *context,
+                          UhsIsocRequestCallback callback);
 
 static inline uint32_t
 UHSEndpointDirIsIn(UhsEndpointDescriptor *endpoint_descriptor)
