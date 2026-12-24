@@ -72,7 +72,7 @@ typedef enum MICProperty
    MIC_PROPERTY_ECHO_CANCELLATION  = 7,
    MIC_PROPERTY_AUTO_MIC_SELECTION = 8,
    MIC_PROPERTY_UNK_9              = 9
-} MICStateId;
+} MICProperty;
 
 typedef enum MICStatusFlags
 {
