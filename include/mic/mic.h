@@ -4,6 +4,15 @@
 /**
  * \defgroup mic Microphone
  * \ingroup mic
+ * GamePad microphone capture
+ *
+ * The MIC library uses a ring buffer to store samples captured from the microphone.
+ * The buffer must be passed to \link MICInit \endlink via \link MICWorkMemory \endlink.
+ * Samples are captured after a successful call to \link MICOpen \endlink, and are stored to the ring buffer.
+ *
+ * The sample cursor and number of available samples are queried via \link MICGetStatus \endlink,
+ * and are updated via \link MICSetDataConsumed \endlink.
+ *
  * @{
  */
 
@@ -44,7 +53,9 @@ typedef enum MICError
 
 typedef enum MICInstance
 {
+   //! GamePad 0
    MIC_INSTANCE_0 = 0,
+   //! Gamepad 1
    MIC_INSTANCE_1 = 1
 } MICInstance;
 
@@ -89,8 +100,7 @@ struct MICWorkMemory
 {
    //! Maximum amount of samples at a time, must be at least 0x2800.
    uint32_t sampleMaxCount;
-
-   //! A 0x40 aligned buffer of size sampleMaxCount * 2.
+   //! A 0x40 aligned buffer of size sampleMaxCount * 2. Samples produced are 16-bit signed big-endian LPCM.
    void *sampleBuffer;
 };
 WUT_CHECK_OFFSET(MICWorkMemory, 0x00, sampleMaxCount);
@@ -111,7 +121,7 @@ WUT_CHECK_OFFSET(MICStatus, 0x08, bufferSamplePos);
 WUT_CHECK_SIZE(MICStatus, 0x0C);
 
 /**
- * Initialize the microphone library
+ * Initialize the microphone library.
  * The second parameter to MICInit is unused, any value is valid.
  */
 MICHandle
@@ -119,8 +129,9 @@ MICInit(MICInstance instance,
         int unused,
         MICWorkMemory *workMemory,
         MICError *outError);
+
 /**
- * Open microphone for audio capture
+ * Open microphone for audio capture and start recording samples.
  */
 MICError
 MICOpen(MICHandle handle);
@@ -139,12 +150,14 @@ MICError
 MICSetState(MICHandle handle,
             MICProperty property,
             uint32_t stateVal);
+
 /**
  * Get microphone status
  */
 MICError
 MICGetStatus(MICHandle handle,
              MICStatus *outStatus);
+
 /**
  * Mark samples as consumed from buffer
  */
@@ -153,13 +166,14 @@ MICSetDataConsumed(MICHandle handle,
                    uint32_t numSamplesConsumed);
 
 /**
- * Close microphone for audio capture
+ * Close microphone for audio capture and stop recording samples
  */
 MICError
 MICClose(MICHandle handle);
 
 /**
  * Deinitialize microphone library
+ * \note Also closes the microphone
  */
 MICError
 MICUninit(MICHandle handle);
