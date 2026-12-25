@@ -38,6 +38,7 @@ typedef struct FSARequestMount FSARequestMount;
 typedef struct FSARequestMountWithProcess FSARequestMountWithProcess;
 typedef struct FSARequestOpenDir FSARequestOpenDir;
 typedef struct FSARequestOpenFile FSARequestOpenFile;
+typedef struct FSARequestOpenFileByStat FSARequestOpenFileByStat;
 typedef struct FSARequestReadDir FSARequestReadDir;
 typedef struct FSARequestReadFile FSARequestReadFile;
 typedef struct FSARequestRemove FSARequestRemove;
@@ -61,6 +62,7 @@ typedef struct FSAResponseGetVolumeInfo FSAResponseGetVolumeInfo;
 typedef struct FSAResponseGetInfoByQuery FSAResponseGetInfoByQuery;
 typedef struct FSAResponseOpenDir FSAResponseOpenDir;
 typedef struct FSAResponseOpenFile FSAResponseOpenFile;
+typedef struct FSAResponseOpenFileByStat FSAResponseOpenFileByStat;
 typedef struct FSAResponseReadDir FSAResponseReadDir;
 typedef struct FSAResponseStatFile FSAResponseStatFile;
 
@@ -208,12 +210,13 @@ struct FSARequestAppendFile
    uint32_t size;
    uint32_t count;
    FSAFileHandle handle;
-   uint32_t unk0x0C;
+   //! FSAAppendFile sets it to 0, IOSU checks flags & ~1
+   uint32_t flags;
 };
 WUT_CHECK_OFFSET(FSARequestAppendFile, 0x0, size);
 WUT_CHECK_OFFSET(FSARequestAppendFile, 0x4, count);
 WUT_CHECK_OFFSET(FSARequestAppendFile, 0x8, handle);
-WUT_CHECK_OFFSET(FSARequestAppendFile, 0xC, unk0x0C);
+WUT_CHECK_OFFSET(FSARequestAppendFile, 0xC, flags);
 WUT_CHECK_SIZE(FSARequestAppendFile, 0x10);
 
 /**
@@ -233,12 +236,13 @@ WUT_CHECK_SIZE(FSARequestChangeDir, 0x280);
 struct FSARequestChangeMode
 {
    char path[FS_MAX_PATH + 1];
-   uint32_t mode1;
-   uint32_t mode2;
+   FSMode mode;
+   //! Only the bits set here are taken from mode (FSAChangeMode uses 0x666).
+   FSMode modeMask;
 };
 WUT_CHECK_OFFSET(FSARequestChangeMode, 0x0, path);
-WUT_CHECK_OFFSET(FSARequestChangeMode, 0x280, mode1);
-WUT_CHECK_OFFSET(FSARequestChangeMode, 0x284, mode2);
+WUT_CHECK_OFFSET(FSARequestChangeMode, 0x280, mode);
+WUT_CHECK_OFFSET(FSARequestChangeMode, 0x284, modeMask);
 WUT_CHECK_SIZE(FSARequestChangeMode, 0x288);
 
 
@@ -405,16 +409,34 @@ struct FSARequestOpenFile
 {
    char path[FS_MAX_PATH + 1];
    char mode[FS_MODE_LENGTH];
-   uint32_t unk0x290;
-   uint32_t unk0x294;
-   uint32_t unk0x298;
+   //! Permissions of a newly created file. FS(A)OpenFile defaults to 0x660.
+   FSMode createMode;
+   //! FS(A)OpenFile defaults to 0.
+   FSOpenFileFlags openFlag;
+   //! FS(A)penFile defaults to 0.
+   uint32_t preallocSize;
 };
 WUT_CHECK_OFFSET(FSARequestOpenFile, 0x0, path);
 WUT_CHECK_OFFSET(FSARequestOpenFile, 0x280, mode);
-WUT_CHECK_OFFSET(FSARequestOpenFile, 0x290, unk0x290);
-WUT_CHECK_OFFSET(FSARequestOpenFile, 0x294, unk0x294);
-WUT_CHECK_OFFSET(FSARequestOpenFile, 0x298, unk0x298);
+WUT_CHECK_OFFSET(FSARequestOpenFile, 0x290, createMode);
+WUT_CHECK_OFFSET(FSARequestOpenFile, 0x294, openFlag);
+WUT_CHECK_OFFSET(FSARequestOpenFile, 0x298, preallocSize);
 WUT_CHECK_SIZE(FSARequestOpenFile, 0x29C);
+
+
+/**
+ * Request data for Command::OpenFileByStat
+ */
+struct FSARequestOpenFileByStat
+{
+   FSAStat stat;
+   char mode[FS_MODE_LENGTH];
+   char path[FS_MAX_PATH + 1];
+};
+WUT_CHECK_OFFSET(FSARequestOpenFileByStat, 0x0, stat);
+WUT_CHECK_OFFSET(FSARequestOpenFileByStat, 0x64, mode);
+WUT_CHECK_OFFSET(FSARequestOpenFileByStat, 0x74, path);
+WUT_CHECK_SIZE(FSARequestOpenFileByStat, 0x2F4);
 
 
 /**
@@ -608,6 +630,7 @@ struct FSARequest
       FSARequestMountWithProcess mountWithProcess;
       FSARequestOpenDir openDir;
       FSARequestOpenFile openFile;
+      FSARequestOpenFileByStat openFileByStat;
       FSARequestReadDir readDir;
       FSARequestReadFile readFile;
       FSARequestRemove remove;
@@ -696,6 +719,13 @@ struct FSAResponseOpenFile
 WUT_CHECK_OFFSET(FSAResponseOpenFile, 0x0, handle);
 WUT_CHECK_SIZE(FSAResponseOpenFile, 0x4);
 
+struct FSAResponseOpenFileByStat
+{
+   FSAFileHandle handle;
+};
+WUT_CHECK_OFFSET(FSAResponseOpenFileByStat, 0x0, handle);
+WUT_CHECK_SIZE(FSAResponseOpenFileByStat, 0x4);
+
 struct FSAResponseOpenDir
 {
    FSADirectoryHandle handle;
@@ -730,6 +760,7 @@ struct WUT_PACKED FSAResponse
       FSAResponseGetInfoByQuery getInfoByQuery;
       FSAResponseOpenDir openDir;
       FSAResponseOpenFile openFile;
+      FSAResponseOpenFileByStat openFileByStat;
       FSAResponseReadDir readDir;
       FSAResponseStatFile statFile;
       WUT_UNKNOWN_BYTES(0x28F);

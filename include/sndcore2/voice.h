@@ -78,7 +78,7 @@ enum AX_VOICE_RENDERER
    AX_VOICE_RENDERER_AUTO = 2,
 };
 
-enum AX_VOICE_RATIO_RESULT : uint32_t
+enum AX_VOICE_RATIO_RESULT
 {
    AX_VOICE_RATIO_RESULT_SUCCESS                = 0,
    AX_VOICE_RATIO_RESULT_LESS_THAN_ZERO         = -1,
@@ -293,18 +293,27 @@ uint32_t
 AXGetMaxVoices();
 
 /**
+ * Free the provided voice and its associated resources
+ * \see AXAcquireVoice
+ * \see AXAcquireVoiceEx
+ */
+void
+AXFreeVoice(AXVoice *voice);
+
+/**
  * Obtain a voice through which audio may be played
  * \param priority voices with lower priorities are dropped first
  * \param callback function called when voice is dropped
  * \param userData arbitrary data (not passed to callback)
- * \return a voice, on success, or NULL on failure
+ * \return a voice on success, or NULL on failure
  * \see AXAcquireVoiceEx
  * \see AXFreeVoice
  */
 AXVoice *
 AXAcquireVoice(uint32_t priority,
                AXVoiceCallbackFn callback,
-               void *userData);
+               void *userData)
+   WUT_FREED_BY(AXFreeVoice, 1);
 
 /**
  * Obtain a voice through which audio may be played
@@ -318,15 +327,8 @@ AXAcquireVoice(uint32_t priority,
 AXVoice *
 AXAcquireVoiceEx(uint32_t priority,
                  AXVoiceCallbackExFn callback,
-                 void *userData);
-
-/**
- * Free the provided voice and its associated resources
- * \see AXAcquireVoice
- * \see AXAcquireVoiceEx
- */
-void
-AXFreeVoice(AXVoice *voice);
+                 void *userData)
+   WUT_FREED_BY(AXFreeVoice, 1);
 
 int32_t
 AXVoiceBegin(AXVoice *v);
@@ -540,7 +542,8 @@ AXSetVoiceType(AXVoice *voice,
  * \see AXRmtGetSamples
  */
 void
-AXSetVoiceRmtOn(AXVoice *voice, uint16_t on);
+AXSetVoiceRmtOn(AXVoice *voice,
+                uint16_t on);
 
 #ifdef __cplusplus
 }
