@@ -123,11 +123,11 @@ struct AXVoiceOffsets
    AXVoiceLoop loopingEnabled;
    //! Sample offset to start looping from after end is reached
    uint32_t loopOffset;
-   //! Sample offset at the end of the data
+   //! Offset of the last sample to be played
    uint32_t endOffset;
-   //! Offset to sample being played
+   //! Offset of sample currently being played
    uint32_t currentOffset;
-   //! Pointer to the beginning of the buffer of samples to be played
+   //! Pointer to the start of a sample buffer
    const void *data;
 };
 WUT_CHECK_OFFSET(AXVoiceOffsets, 0x0, dataType);
