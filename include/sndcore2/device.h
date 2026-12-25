@@ -30,8 +30,11 @@ enum AX_DEVICE_MODE
 
 enum AX_DEVICE_TYPE
 {
+   //! TV
    AX_DEVICE_TYPE_TV         = 0,
+   //! Wii U Gamepad
    AX_DEVICE_TYPE_DRC        = 1,
+   //! Wii Remote
    AX_DEVICE_TYPE_CONTROLLER = 2,
 };
 
@@ -78,6 +81,23 @@ AXResult
 AXSetDeviceVolume(AXDeviceType type,
                   uint32_t id,
                   uint16_t volume);
+
+/**
+ * Set the volume of an auxiliary bus
+ * \param device
+ * \param deviceIndex
+ * \param auxBus
+ * \param volume device volume
+ * \return
+ * \note Aux bus audio will only play if Aux callback is set
+ * \see AXRegisterAuxCallback
+ */
+int32_t
+AXSetAuxReturnVolume(
+   enum AX_DEVICE_TYPE device,
+   uint32_t deviceIndex,
+   uint32_t auxBus,
+   uint16_t volume);
 
 #ifdef __cplusplus
 }
