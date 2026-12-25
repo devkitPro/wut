@@ -13,7 +13,7 @@
 //! Maximum valid priority for acquisition
 #define AX_VOICE_PRIORITY_MAX   31
 //! Minimum valid priority for acquisition
-#define AX_VOICE_PRIORITY_MIN    1
+#define AX_VOICE_PRIORITY_MIN   1
 //! Priority of voice that has been freed
 #define AX_VOICE_PRIORITY_FREED 0
 
@@ -30,8 +30,15 @@ typedef struct AXVoiceLink AXVoiceLink;
 typedef struct AXVoiceOffsets AXVoiceOffsets;
 typedef struct AXVoiceSrc AXVoiceSrc;
 typedef struct AXVoiceVeData AXVoiceVeData;
+
 typedef struct AXVoiceDRCBusMixData AXVoiceDRCBusMixData;
 typedef struct AXVoiceDRCMixData AXVoiceDRCMixData;
+typedef struct AXVoiceDeviceBusMixData AXChannelMix;
+typedef struct AXVoiceRmtBusMix AXVoiceRmtBusMix;
+typedef struct AXVoiceRmtMixData AXVoiceRmtMixData;
+typedef struct AXVoiceTVStereoBusMix AXVoiceTVStereoBusMix;
+typedef struct AXVoiceTVQuadBusMix AXVoiceTVQuadBusMix;
+typedef union AXVoiceTVMixData AXVoiceTVMixData;
 
 //! A value from enum AX_VOICE_FORMAT.
 typedef uint16_t AXVoiceFormat;
@@ -226,9 +233,48 @@ WUT_CHECK_SIZE(AXVoiceDRCBusMixData, 0x08);
 
 struct AXVoiceDRCMixData
 {
-   AXVoiceDRCBusMixData bus[2];
+   AXVoiceDRCBusMixData mainBus;
+   AXVoiceDRCBusMixData auxBus;
 };
 WUT_CHECK_SIZE(AXVoiceDRCMixData, 0x10);
+
+struct AXVoiceRmtBusMix
+{
+   AXChannelMix mainBus;
+   AXChannelMix auxBus;
+};
+WUT_CHECK_SIZE(AXVoiceRmtBusMix, 0x08);
+
+struct AXVoiceRmtMixData
+{
+   AXVoiceRmtBusMix rmt[4];
+};
+WUT_CHECK_SIZE(AXVoiceRmtMixData, 0x20);
+
+struct AXVoiceTVStereoBusMix
+{
+   AXChannelMix left;
+   AXChannelMix right;
+};
+WUT_CHECK_SIZE(AXVoiceTVStereoBusMix, 0x08);
+
+struct AXVoiceTVQuadBusMix
+{
+   AXChannelMix channels[4];
+};
+WUT_CHECK_SIZE(AXVoiceTVQuadBusMix, 0x10);
+
+union AXVoiceTVMixData
+{
+   //! When device mode is stereo, see \link AXGetDeviceMode \endlink
+   AXVoiceTVStereoBusMix stereoBuses[4];
+   //! When device mode is anything other than stereo
+   AXVoiceTVQuadBusMix quadBuses[3];
+};
+
+WUT_CHECK_OFFSET(AXVoiceTVMixData, 0x00, stereoBuses);
+WUT_CHECK_OFFSET(AXVoiceTVMixData, 0x00, quadBuses);
+WUT_CHECK_SIZE(AXVoiceTVMixData, 0x30);
 
 struct AXVoiceVeData
 {
@@ -263,12 +309,10 @@ WUT_CHECK_OFFSET(AXVoiceAdpcm, 0x22, predScale);
 WUT_CHECK_OFFSET(AXVoiceAdpcm, 0x24, prevSample);
 WUT_CHECK_SIZE(AXVoiceAdpcm, 0x28);
 
-#pragma pack(push, 1)
-
 /**
  * AXVoice Sample Rate Converter
  */
-struct AXVoiceSrc
+struct WUT_PACKED AXVoiceSrc
 {
    //! Playback rate, fixed 16.16
    uint32_t ratio;
@@ -281,8 +325,6 @@ WUT_CHECK_OFFSET(AXVoiceSrc, 0x0, ratio);
 WUT_CHECK_OFFSET(AXVoiceSrc, 0x4, currentOffsetFrac);
 WUT_CHECK_OFFSET(AXVoiceSrc, 0x6, lastSample);
 WUT_CHECK_SIZE(AXVoiceSrc, 0xe);
-
-#pragma pack(pop)
 
 
 /**
@@ -342,6 +384,7 @@ AXVoiceEnd(AXVoice *v);
 void
 AXSetVoiceOffsets(AXVoice *voice,
                   const AXVoiceOffsets *offsets);
+
 /**
  * Get the data and sample offsets for a voice
  */
@@ -359,11 +402,12 @@ AXCheckVoiceOffsets(const AXVoiceOffsets *offsets);
 /**
  * Get voice current offset and change sample data
  * \param samples pointer to new sample data
- * \return
+ * \return current offset
  */
 uint32_t
 AXGetVoiceCurrentOffsetEx(AXVoice *voice,
                           const void *samples);
+
 /**
  * Set voice current offset
  * \param offset new offset
@@ -463,34 +507,6 @@ AXSetVoiceVeDelta(AXVoice *voice,
                   int16_t delta);
 
 /**
- * Set device volume mix for a voice
- * \param type device type
- * \param id device index
- * \param mixData volume data
- * \return 0 - success
- * \return -1 - device type is invalid
- * \return -2 - device id is invalid
- * \return -4 - voice is NULL
- * \return -5 - mixData is NULL
- */
-AXResult
-AXSetVoiceDeviceMix(AXVoice *voice,
-                    AXDeviceType type,
-                    uint32_t id,
-                    const AXVoiceDeviceMixData *mixData);
-
-/**
- * Set GamePad 0 mix for a voice
- * \param mixData - bus mix data, (cannot be NULL!)
- * \return 0 - success
- * \return -4 - voice is NULL
- * \see AXSetVoiceDeviceMix
- */
-AXResult
-AXSetVoiceDRCMix(AXVoice *voice,
-                 const AXVoiceDRCMixData *mixData);
-
-/**
  * Set initial time delay before playing
  * \param voice
  * \param delay amount of time delay in terms of samples
@@ -518,7 +534,6 @@ AXSetVoiceSrc(AXVoice *voice,
  * Set the sample rate conversion ratio
  * \param voice
  * \param ratio if linear, this is (source audio sample rate) / (renderer sample rate)
- * \return
  */
 AXVoiceSrcRatioResult
 AXSetVoiceSrcRatio(AXVoice *voice,
@@ -544,6 +559,49 @@ AXSetVoiceType(AXVoice *voice,
 void
 AXSetVoiceRmtOn(AXVoice *voice,
                 uint16_t on);
+
+/**
+ * Set volume mix for GamePad 0
+ * \param voice voice to apply the mix to
+ */
+void
+AXSetVoiceDRCMix(AXVoice *voice,
+                 const AXVoiceDRCMixData *mix);
+
+/**
+ * Set volume mix for Wii Remotes 1-4
+ * \param voice voice to apply the mix to
+ * \param mix volume mix for all remotes
+ */
+void
+AXSetVoiceRmtMix(AXVoice *voice,
+                 const AXVoiceRmtMixData *mix);
+
+/**
+ * Set volume mix for TV
+ * \param voice voice to apply the mix to
+ * \param mix volume mix for TV
+ */
+void
+AXSetVoiceMix(AXVoice *voice,
+              const AXVoiceTVMixData *mix);
+
+/**
+ * Set device volume mix for a voice
+ * \param type device type
+ * \param id device index
+ * \param mixData volume data
+ * \return 0 - success
+ * \return -1 - device type is invalid
+ * \return -2 - device id is invalid
+ * \return -4 - voice is NULL
+ * \return -5 - mixData is NULL
+ */
+AXResult
+AXSetVoiceDeviceMix(AXVoice *voice,
+                    AXDeviceType type,
+                    uint32_t id,
+                    const AXVoiceDeviceMixData *mixData);
 
 #ifdef __cplusplus
 }

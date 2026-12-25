@@ -9,6 +9,7 @@
 #include <sndcore2/core.h>
 #include <sndcore2/device.h>
 #include <sndcore2/drcvs.h>
+#include <sndcore2/multivoice.h>
 #include <sndcore2/result.h>
 #include <sndcore2/rmt.h>
 #include <sndcore2/voice.h>
