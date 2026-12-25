@@ -65,7 +65,7 @@ AXSetMultiVoiceOffsets(AXMultiVoice *multiVoice,
 //! \see AXSetVoiceState
 void
 AXSetMultiVoiceState(AXMultiVoice *multiVoice,
-                     AX_VOICE_STATE STATE);
+                     enum AX_VOICE_STATE STATE);
 
 /**
  * Returns whether the multi-voice is playing
