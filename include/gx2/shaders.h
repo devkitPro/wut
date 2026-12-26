@@ -33,6 +33,8 @@ typedef struct GX2VertexShader GX2VertexShader;
  * GPU-read dispatch dimensions, stored in native PowerPC (big-endian) order.
  * Allocate at GX2_DISPATCH_PARAMS_ALIGNMENT and publish CPU writes with
  * GX2Invalidate before dispatch. Keep unchanged until GPU completion.
+ * A shader that reads the counts fetches them through the texture cache, so
+ * include GX2_INVALIDATE_MODE_TEXTURE as well as GX2_INVALIDATE_MODE_CPU.
  */
 struct GX2DispatchParams
 {
@@ -514,8 +516,9 @@ GX2SetComputeUniformBlock(uint32_t location,
 /**
  * Bind the single global SSBO region shared by all shader stages.
  * Both address and size must be multiples of GX2_EXPORT_BUFFER_ALIGNMENT.
- * A zero size disables exports. Changing this binding flushes the GPU and
- * is not part of context state; retain the binding across dispatches when possible.
+ * A zero size disables exports.
+ * Exported words are written in little-endian order. Invalidate the buffer with
+ * GX2_INVALIDATE_MODE_EXPORT_BUFFER after a dispatch, before reading it.
  */
 void
 GX2SetShaderExportBuffer(void *buffer,
