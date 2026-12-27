@@ -163,8 +163,7 @@ AXFrameCallback
 AXRegisterFrameCallback(AXFrameCallback callback);
 
 /**
- * Number of samples rendered per 3ms frame
- * \return renderer sample rate
+ * Get number of samples to be rendered per 3ms frame
  * \sa AXGetInputSamplesPerSec
  * \sa AXInitWithParams
  */
