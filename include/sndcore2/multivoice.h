@@ -14,6 +14,8 @@ struct AXMultiVoiceAcquireInfo
    //! Number of audio channels
    uint16_t channelCount;
 };
+WUT_CHECK_OFFSET(AXMultiVoiceAcquireInfo, 0x4a, channelCount);
+WUT_CHECK_SIZE(AXMultiVoiceAcquireInfo, 0x4c);
 
 struct AXMultiVoice
 {
@@ -21,6 +23,10 @@ struct AXMultiVoice
    uint32_t channelCount;
    AXVoice *voices[6];
 };
+WUT_CHECK_OFFSET(AXMultiVoice, 0x0, inUse);
+WUT_CHECK_OFFSET(AXMultiVoice, 0x4, channelCount);
+WUT_CHECK_OFFSET(AXMultiVoice, 0x8, voices);
+WUT_CHECK_SIZE(AXMultiVoice, 0x20);
 
 /**
  * Acquire a group of voices for playing multi-channel audio
