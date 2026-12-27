@@ -8,7 +8,6 @@
  * @{
  */
 
-
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -37,16 +36,16 @@ WUT_CHECK_OFFSET(AXMultiVoice, 0x8, voices);
 WUT_CHECK_SIZE(AXMultiVoice, 0x20);
 
 /**
- * Acquire a group of voices for playing multi-channel audio
- * \param voicePriority priority of sub-voices, min 0, max 31
+ * Acquire a group of voices for playing multichannel audio
+ * \param voicePriority priority of sub-voices
  * \param callback function to call when voices are dropped
- * \param userData
- * \param acquireInfo
- * \param [out] outMultiVoice returned voice
+ * \param userData data to be passed to the callback
+ * \param acquireInfo struct containing channel count
+ * \param [out] outMultiVoice returned multivoice
  * \return 0 - success
  * \return -20 - too many multi-voices acquired (max 96)
  * \return -21 - channel count > 6
- * \return -22 - failed to acquire regular voice
+ * \return -22 - failed to acquire all sub-voices
  * \see AXAcquireVoice
  * \see AXFreeMultiVoice
  */
@@ -59,7 +58,7 @@ AXAcquireMultiVoice(int32_t voicePriority,
 
 /**
  * Release a multi-voice
- * \param multiVoice voice group to release
+ * \param multiVoice target multi-voice
  * \note freeing a voice allows it to be reused in a later acquire
  * \see AXFreeVoice
  * \see AXFreeMultiVoice
@@ -69,30 +68,37 @@ AXFreeMultiVoice(AXMultiVoice *multiVoice);
 
 /**
  * Set data and sample offsets for the sub-voices
- *
- * \param multiVoice
- * \param offsets array of voice offsets of length equal to channel count
- * \note Make sure the offsets are set so that all sub-voices play for the same length of time
+ * \param multiVoice target multi-voice
+ * \param offsets array of voice offsets, of count equal to channel count
+ * \note Ensure the offsets are set so that all sub-voices play for the same length of time
  */
 void
 AXSetMultiVoiceOffsets(AXMultiVoice *multiVoice,
                        const AXVoiceOffsets *offsets);
 
-//! \see AXSetVoiceState
+/**
+ * Set state for all sub-voices
+ * \param multiVoice target multi-voice
+ * \param state play state
+ * \see AXSetVoiceState
+ * \see AXIsMultiVoiceRunning
+ */
 void
 AXSetMultiVoiceState(AXMultiVoice *multiVoice,
-                     enum AX_VOICE_STATE STATE);
+                     enum AX_VOICE_STATE state);
 
 /**
  * Returns whether the multi-voice is playing
- * \note Strictly speaking, it only checks whether the first sub-voice is playing
+ * \note Only checks whether the first sub-voice is playing
  * \see AXIsVoiceRunning
  */
 BOOL
 AXIsMultiVoiceRunning(AXMultiVoice *multiVoice);
 
 /**
- * Set voice volume data
+ * Set volume for all sub-voices
+ * \param multiVoice target multi-voice
+ * \param ve volume data
  * \see AXSetVoiceVe
  */
 void
@@ -101,12 +107,13 @@ AXSetMultiVoiceVe(AXMultiVoice *multiVoice,
 
 /**
  * Set multi-voice volume mix
- * \param multiVoice
+ * \param multiVoice target multi-voice
  * \param deviceType type of target device
  * \param deviceIndex the index of the target device
  * \param busIndex the audio bus to play to
  * \param vol volume of the voice on device
  * \param delta change in volume per sample on the device
+ * \see AXSetVoiceDeviceMix
  */
 void
 AXSetMultiVoiceDeviceMix(AXMultiVoice *multiVoice,
@@ -118,8 +125,10 @@ AXSetMultiVoiceDeviceMix(AXMultiVoice *multiVoice,
 
 /**
  * Set the sample rate conversion type for all sub-voices
- * \param multiVoice voice group to modify
- * \param srcType
+ * \param multiVoice target multi-voice
+ * \param srcType sample rate conversion type
+ * \see AXSetVoiceSrcRatio
+ * \see AXSetMultiVoiceSrcType
  */
 void
 AXSetMultiVoiceSrcType(AXMultiVoice *multiVoice,
