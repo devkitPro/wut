@@ -1,6 +1,14 @@
 #pragma once
 #include <sndcore2/voice.h>
 
+/**
+ * \defgroup sndcore2_multivoice Multi Voice
+ * \ingroup sndcore2
+ * Multichannel Audio Playback
+ * @{
+ */
+
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -132,3 +140,5 @@ AXSetMultiVoiceSrcRatio(AXMultiVoice *multiVoice,
 #ifdef __cplusplus
 }
 #endif
+
+/** @} */
