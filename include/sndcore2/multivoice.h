@@ -52,7 +52,9 @@ AXAcquireMultiVoice(int32_t voicePriority,
 /**
  * Release a multi-voice
  * \param multiVoice voice group to release
- * \note freeing a voice allows it to reused in a later acquire
+ * \note freeing a voice allows it to be reused in a later acquire
+ * \see AXFreeVoice
+ * \see AXFreeMultiVoice
  */
 void
 AXFreeMultiVoice(AXMultiVoice *multiVoice);
