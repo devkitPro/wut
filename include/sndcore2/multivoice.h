@@ -77,7 +77,6 @@ AXIsMultiVoiceRunning(AXMultiVoice *multiVoice);
 
 /**
  * Set voice volume data
- * \note Strictly speaking, it only checks whether the first voice is playing
  * \see AXSetVoiceVe
  */
 void
