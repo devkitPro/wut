@@ -123,8 +123,4 @@ AXSetMultiVoiceSrcRatio(AXMultiVoice *multiVoice,
 
 #ifdef __cplusplus
 }
-inline void
-AXSetMultiVoiceSrcType(AXMultiVoice *multiVoice, enum AX_VOICE_SRC_TYPE srcType)
-{
-}
 #endif
