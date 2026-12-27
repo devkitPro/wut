@@ -77,6 +77,42 @@ AXSetMultiVoiceOffsets(AXMultiVoice *multiVoice,
                        const AXVoiceOffsets *offsets);
 
 /**
+ * Set current sample offset for all sub-voices
+ * \param multiVoice target multi-voice
+ * \param currentOffset offset to next sample to play
+ */
+void
+AXSetMultiVoiceCurrentOffset(AXMultiVoice *multiVoice,
+                             uint32_t currentOffset);
+
+/**
+ * Set end sample offset for all sub-voices
+ * \param multiVoice target multi-voice
+ * \param endOffset offset of last sample to play
+ */
+void
+AXSetMultiVoiceEndOffset(AXMultiVoice *multiVoice,
+                         uint32_t endOffset);
+
+/**
+ * Set loop sample offset for all sub-voices
+ * \param multiVoice target multi-voice
+ * \param loopOffset offset to start from when voices loop
+ */
+void
+AXSetMultiVoiceLoopOffset(AXMultiVoice *multiVoice,
+                          uint32_t loopOffset);
+
+/**
+ * Set the loop state for all sub-voices
+ * \param multiVoice target multi-voice
+ * \param loop loop state
+ */
+void
+AXSetMultiVoiceLoop(AXMultiVoice *multiVoice,
+                    enum AX_VOICE_LOOP loop);
+
+/**
  * Set state for all sub-voices
  * \param multiVoice target multi-voice
  * \param state play state
