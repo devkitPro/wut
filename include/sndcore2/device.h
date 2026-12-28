@@ -24,8 +24,7 @@ typedef uint32_t AXDeviceType;
 
 enum AX_DEVICE_MODE
 {
-   // Unknown
-   AX_DEVICE_MODE_UNKNOWN
+   AX_DEVICE_MODE_STEREO = 0
 };
 
 enum AX_DEVICE_TYPE
