@@ -481,11 +481,11 @@ AXIsVoiceRunning(const AXVoice *voice);
 
 void
 AXSetVoiceAdpcm(AXVoice *voice,
-                AXVoiceAdpcm *adpcm);
+                const AXVoiceAdpcm *adpcm);
 
 void
 AXSetVoiceAdpcmLoop(AXVoice *voice,
-                    AXVoiceAdpcmLoopData *loopData);
+                    const AXVoiceAdpcmLoopData *loopData);
 
 /**
  * Set voice volume and volume delta
