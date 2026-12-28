@@ -33,7 +33,6 @@ typedef struct AXVoiceVeData AXVoiceVeData;
 
 typedef struct AXVoiceDRCBusMixData AXVoiceDRCBusMixData;
 typedef struct AXVoiceDRCMixData AXVoiceDRCMixData;
-typedef struct AXVoiceDeviceBusMixData AXChannelMix;
 typedef struct AXVoiceRmtBusMix AXVoiceRmtBusMix;
 typedef struct AXVoiceRmtMixData AXVoiceRmtMixData;
 typedef struct AXVoiceTVStereoBusMix AXVoiceTVStereoBusMix;
@@ -553,7 +552,6 @@ AXSetVoiceType(AXVoice *voice,
  * Enable generating samples for Wiimotes
  * \param voice voice to generate samples from
  * \param on set TRUE to generate samples for Wiimotes
- *
  * \see AXRmtGetSamples
  */
 void
@@ -562,16 +560,19 @@ AXSetVoiceRmtOn(AXVoice *voice,
 
 /**
  * Set volume mix for GamePad 0
- * \param voice voice to apply the mix to
+ * \param voice target voice
+ * \param mix volume mix
+ * \see AXSetVoiceDeviceMix
  */
 void
 AXSetVoiceDRCMix(AXVoice *voice,
                  const AXVoiceDRCMixData *mix);
 
 /**
- * Set volume mix for Wii Remotes 1-4
- * \param voice voice to apply the mix to
+ * Set volume mix for Wii Remotes 0-3
+ * \param voice target voice
  * \param mix volume mix for all remotes
+ * \see AXSetVoiceDeviceMix
  */
 void
 AXSetVoiceRmtMix(AXVoice *voice,
@@ -579,8 +580,9 @@ AXSetVoiceRmtMix(AXVoice *voice,
 
 /**
  * Set volume mix for TV
- * \param voice voice to apply the mix to
+ * \param voice target voice
  * \param mix volume mix for TV
+ * \see AXSetVoiceDeviceMix
  */
 void
 AXSetVoiceMix(AXVoice *voice,
@@ -588,14 +590,19 @@ AXSetVoiceMix(AXVoice *voice,
 
 /**
  * Set device volume mix for a voice
+ * \param voice target voice
  * \param type device type
  * \param id device index
- * \param mixData volume data
+ * \param mixData volume mix data
  * \return 0 - success
  * \return -1 - device type is invalid
  * \return -2 - device id is invalid
  * \return -4 - voice is NULL
  * \return -5 - mixData is NULL
+ * \see AXSetVoiceMix
+ * \see AXSetVoiceRmtMix
+ * \see AXSetVoiceDRCMix
+ * \see AXSetMultiVoiceDeviceMix
  */
 AXResult
 AXSetVoiceDeviceMix(AXVoice *voice,

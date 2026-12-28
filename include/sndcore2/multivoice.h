@@ -41,7 +41,7 @@ WUT_CHECK_SIZE(AXMultiVoice, 0x20);
  * \param callback function to call when voices are dropped
  * \param userData data to be passed to the callback
  * \param acquireInfo struct containing channel count
- * \param [out] outMultiVoice returned multivoice
+ * \param [out] outMultiVoice returned multi-voice
  * \return 0 - success
  * \return -20 - too many multi-voices acquired (max 96)
  * \return -21 - channel count > 6
