@@ -13,6 +13,8 @@
 extern "C" {
 #endif
 
+#define AX_AUX_BUS_COUNT 3
+
 typedef void (*AXDeviceFinalMixCallback)(void *);
 typedef void (*AXAuxCallback)(void *, void *);
 
@@ -83,11 +85,12 @@ AXSetDeviceVolume(AXDeviceType type,
 
 /**
  * Set the volume of an auxiliary bus
- * \param device
- * \param deviceIndex
- * \param auxBus
+ * \param device device type
+ * \param deviceIndex device index
+ * \param auxBus auxiliary bus index
  * \param volume device volume
- * \return
+ * \return 0 - success
+ * \return -5 - invalid bus
  * \note Aux bus audio will only play if Aux callback is set
  * \see AXRegisterAuxCallback
  */
