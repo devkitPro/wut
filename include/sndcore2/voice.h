@@ -240,8 +240,8 @@ WUT_CHECK_SIZE(AXVoiceDRCMixData, 0x10);
 
 struct AXVoiceRmtBusMix
 {
-   AXChannelMix mainBus;
-   AXChannelMix auxBus;
+   AXVoiceDeviceBusMixData mainBus;
+   AXVoiceDeviceBusMixData auxBus;
 };
 WUT_CHECK_SIZE(AXVoiceRmtBusMix, 0x08);
 
@@ -253,14 +253,14 @@ WUT_CHECK_SIZE(AXVoiceRmtMixData, 0x20);
 
 struct AXVoiceTVStereoBusMix
 {
-   AXChannelMix left;
-   AXChannelMix right;
+   AXVoiceDeviceBusMixData left;
+   AXVoiceDeviceBusMixData right;
 };
 WUT_CHECK_SIZE(AXVoiceTVStereoBusMix, 0x08);
 
 struct AXVoiceTVQuadBusMix
 {
-   AXChannelMix channels[4];
+   AXVoiceDeviceBusMixData channels[4];
 };
 WUT_CHECK_SIZE(AXVoiceTVQuadBusMix, 0x10);
 
