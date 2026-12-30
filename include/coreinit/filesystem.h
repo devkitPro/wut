@@ -658,6 +658,13 @@ FSRewindDir(FSClient *client,
             FSErrorFlag errorMask);
 
 FSStatus
+FSRewindDirAsync(FSClient *client,
+                 FSCmdBlock *block,
+                 FSDirectoryHandle handle,
+                 FSErrorFlag errorMask,
+                 FSAsyncData *asyncData);
+
+FSStatus
 FSCloseDir(FSClient *client,
            FSCmdBlock *block,
            FSDirectoryHandle handle,
