@@ -4,7 +4,7 @@
 /**
  * \defgroup sndcore2_rmt Remote
  * \ingroup sndcore2
- *
+ * Wii Remote Audio
  * @{
  */
 
