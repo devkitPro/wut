@@ -42,5 +42,6 @@
 #include <swkbd/rpl_interface.h>
 #include <sysapp.h>
 #include <tve.h>
+#include <uac.h>
 #include <vpad.h>
 #include <vpadbase.h>
