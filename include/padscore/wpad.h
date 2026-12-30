@@ -1061,7 +1061,7 @@ WPADReadMemoryAsync(WPADChan channel,
  */
 WPADError
 WPADWriteMemoryAsync(WPADChan channel,
-                     void *source,
+                     const void *source,
                      uint32_t size,
                      uint32_t address,
                      WPADCallback callback);
@@ -1410,7 +1410,7 @@ WPADiSendMuteSpeaker(WPADiQueue *cmdQueue,
  */
 BOOL
 WPADiSendStreamData(WPADiQueue *cmdQueue,
-                    void *source,
+                    const void *source,
                     uint32_t size);
 
 /**
@@ -1433,7 +1433,7 @@ WPADiSendWriteDataCmd(WPADiQueue *cmdQueue,
  */
 BOOL
 WPADiSendWriteData(WPADiQueue *cmdQueue,
-                   void *source,
+                   const void *source,
                    uint32_t size,
                    uint32_t address,
                    WPADCallback callback);
